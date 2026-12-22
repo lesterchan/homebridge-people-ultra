@@ -35,10 +35,7 @@ jobs:
       - name: Run tests with coverage
         run: npm run test:coverage
 
-      - name: List, audit, fix outdated dependencies and build again
+      - name: List outdated dependencies and audit
         run: |
           npm list --outdated
           npm audit || true  # ignore failures
-          npm audit fix || true
-          npm list --outdated
-          npm run build
