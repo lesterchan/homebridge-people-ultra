@@ -22,21 +22,6 @@ CI (`.github/workflows/build.yml`) runs lint → typecheck → build → coverag
 
 Each configured "person" becomes a HomeKit Motion or Occupancy sensor. Two optional aggregate sensors ("Anyone" / "No One") reflect whether at least one person is home or no one is at home.
 
-### Source files
-
-| File                                    | Purpose                                                                     |
-| --------------------------------------- | --------------------------------------------------------------------------- |
-| `src/index.ts`                          | Plugin entry point — registers `PeopleUltraPlatform` with Homebridge        |
-| `src/settings.ts`                       | `PLATFORM_NAME` and `PLUGIN_NAME` constants                                 |
-| `src/platform.ts`                       | `PeopleUltraPlatform` — device discovery, webhook server, aggregate refresh |
-| `src/platformAccessory.ts`              | `PeopleUltraPlatformAccessory` — polling, ping/ARP probes, state management |
-| `src/persistence.ts`                    | `PersistenceStore` — JSON file for timestamps, debounced writes             |
-| `src/config.ts`                         | Pure config normalization — `getConfiguredDevices`, defaulting, aggregates  |
-| `src/presence.ts`                       | Pure presence predicates — `isActive`, `webhookIsOutdated`, `lastActivationSeconds` |
-| `src/aggregate.ts`                      | Pure aggregate derivation — `anyoneActive`, `aggregateState`                |
-| `src/webhook.ts`                        | Pure webhook parsing + sensor matching — `parseWebhookRequest`, `matchSensor` |
-| `src/@types/presence-dependencies.d.ts` | Type declarations for `ping`, `node-arp`, and `local-devices`               |
-
 ### Device model
 
 Two discriminated union members share the `PeopleUltraDevice` type:
@@ -55,11 +40,11 @@ Presence is determined by two timestamps stored in `PersistenceStore`:
 
 **`isActive()`** — returns `true` if `lastSuccessfulPing > Date.now() - threshold * 60 * 1000`.
 
-**`webhookIsOutdated()`** — returns `true` if no webhook has been received, or if the last webhook is older than `threshold` minutes. When `false`, the poll cycle runs but does not update state (the webhook result takes precedence).
+**`webhookIsOutdated()`** — returns `true` if no webhook has been received, or if the last webhook is older than `threshold` minutes. When `false`, the poll cycle skips the probe entirely (the webhook result takes precedence).
 
 **`successfulPingOccurredAfterWebhook()`** — returns `true` if the last ping timestamp is more recent than the last webhook. This prevents a stale ping from overriding a fresh webhook.
 
-State only updates via `setNewState()` when all three conditions hold: webhook is outdated **or** ping is newer than webhook.
+The poll cycle calls `setNewState( isActive() )` only when the webhook is outdated, checked before the probe and again after it because a webhook can arrive in between, **and** the last successful ping is newer than the last webhook.
 
 ### Polling loop
 
