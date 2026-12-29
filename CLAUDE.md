@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run watch` — builds, runs `npm link`, then starts nodemon (restarts Homebridge on `.ts` file changes). Uses `test/hbConfig/config.json` as the Homebridge config.
 - `npm run prepublishOnly` — runs `lint`, `typecheck`, `test`, then `build`. Runs automatically before `npm publish`.
 
-CI (`.github/workflows/build.yml`) runs lint → typecheck → build → coverage on Node 22.x and 24.x. Unit tests cover the pure logic modules (see Testing below); end-to-end behavior (real network probes, HAP wiring, the webhook server) is still verified by running Homebridge locally via `npm run watch`.
+CI (`.github/workflows/build.yml`) runs lint → typecheck → build → coverage on Node 22.x, 24.x and 26.x. Unit tests cover the pure logic modules (see Testing below); end-to-end behavior (real network probes, HAP wiring, the webhook server) is still verified by running Homebridge locally via `npm run watch`.
 
 ## Architecture
 
