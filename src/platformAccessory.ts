@@ -4,11 +4,11 @@ import { Formats, Perms, Units } from 'homebridge';
 
 import arp from 'node-arp';
 import ping from 'ping';
-import find from 'local-devices';
 
 import type { PeopleUltraPlatform } from './platform.js';
 import * as presence from './presence.js';
 import { aggregateState } from './aggregate.js';
+import { findIpByMac } from './macLookup.js';
 
 export type SensorType = 'motion' | 'occupancy';
 
@@ -345,13 +345,12 @@ export class PeopleUltraPlatformAccessory {
     let target = this.device.target;
 
     if (MAC_ADDRESS_PATTERN.test(target)) {
-      const devices = await find();
-      const device = devices.find((localDevice) => localDevice.mac?.toLowerCase() === target.toLowerCase());
-      if (!device) {
+      const ip = await findIpByMac(target);
+      if (!ip) {
         this.platform.log.debug('MAC address %s not found in local network scan.', target);
         return false;
       }
-      target = device.ip;
+      target = ip;
     }
 
     if (this.device.customDns !== false) {

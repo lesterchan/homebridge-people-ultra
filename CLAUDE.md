@@ -54,14 +54,14 @@ The poll cycle calls `setNewState( isActive() )` only when the webhook is outdat
 schedulePoll(0)
   └─ pollTarget()
        ├─ webhookIsOutdated()?
-       │    ├─ resolveTarget()   ← MAC→IP via local-devices, optional custom DNS
+       │    ├─ resolveTarget()   ← MAC→IP via macLookup.ts, optional custom DNS
        │    └─ pingProbe() / arpProbe()
        └─ finally: schedulePoll(pingInterval)
 ```
 
 `resolveTarget()` handles three target types:
 
-1. **MAC address** — scans local network with `local-devices` to find the matching IP.
+1. **MAC address** — `findIpByMac()` in `src/macLookup.ts` briefly connects to every address in the local subnets so the OS fills its ARP table, then reads it with `arp`. Concurrent lookups share one scan, and subnets larger than /22 are limited to the /24 around our own address.
 2. **Hostname with custom DNS** — uses a scoped `dns/promises.Resolver` instance (never mutates the global resolver).
 3. **IP / hostname without custom DNS** — used directly.
 
@@ -106,7 +106,7 @@ The three Eve characteristic classes are defined lazily and cached in `PeopleUlt
 
 ### Testing
 
-Unit tests live in `test/*.test.ts` and use Node's built-in `node:test` runner, executed through the `tsx` loader (no separate build). They cover the **pure logic modules** only — `config.ts`, `presence.ts`, `aggregate.ts`, `webhook.ts`, and `persistence.ts` — which is why that logic was extracted out of the Homebridge-coupled classes in the first place.
+Unit tests live in `test/*.test.ts` and use Node's built-in `node:test` runner, executed through the `tsx` loader (no separate build). They cover the **pure logic modules** only — `config.ts`, `presence.ts`, `aggregate.ts`, `webhook.ts`, `persistence.ts`, and the parsing and subnet helpers in `macLookup.ts` — which is why that logic was extracted out of the Homebridge-coupled classes in the first place.
 
 - Keep these modules free of Homebridge/HAP imports so they stay testable in isolation. `platform.ts` / `platformAccessory.ts` pass in plain values (stored timestamps, config objects, `Date.now()`, `getInitialTime()`) and consume the results.
 - When you change presence, config, aggregate, or webhook behavior, add or update a test alongside it.
@@ -125,9 +125,6 @@ Network probes, the webhook HTTP server, HAP wiring, and fakegato history are **
 
 ## Dependency audit
 
-`npm audit` reports advisories in the `ip` / `ip-address` / `get-ip-range` chain, pulled in transitively by `local-devices` (used only for MAC-address target resolution). These are **known and intentionally left unfixed**:
-
-- **Not reachable here:** `platformAccessory.ts` calls `find()` with no address, and `local-devices` only calls `get-ip-range` (the only user of `ip-address`) when given a range. That rules out the `get-ip-range` DoS and every `ip-address` advisory (XSS, SSRF / trust-boundary, long-string DoS). The `ip` SSRF is in `isPublic`, which nothing in the chain calls. Re-check this if `find()` is ever passed an address.
-- **Do not run `npm audit fix --force`** — it downgrades `local-devices` to `3.0.0` (undoing a verified upgrade) and `nodemon` to `3.1.11`, and the patched `ip@2` / `ip-address@10` are breaking-major API changes that `get-ip-range@2.1.1` cannot use. The real fix must come from `get-ip-range` / `local-devices` upstream.
-- **Dev tooling:** moderate `minimatch` / `glob` advisories (as of 2026-12) come from `nodemon` and `rimraf`. They are not shipped to users and only see our own file patterns, so wait for upstream releases. `npm audit --omit=dev` shows just the shipped ones.
-- Safely-patchable advisories (e.g. `qs` via `fakegato-history` → `googleapis`) are kept current with plain `npm audit fix` (no `--force`). CI already runs `npm audit` non-fatally.
+- `npm audit --omit=dev` should report nothing. `local-devices` was replaced by `src/macLookup.ts` because its unmaintained `ip` / `get-ip-range` chain had high-severity advisories that Homebridge showed to users. Do not add it back.
+- **Dev tooling:** moderate `minimatch` / `glob` advisories (as of 2026-12) come from ESLint, `nodemon` and `rimraf`. They are not shipped to users and only see our own file patterns.
+- Keep patchable advisories current with plain `npm audit fix`, never `--force`. CI already runs `npm audit` non-fatally.

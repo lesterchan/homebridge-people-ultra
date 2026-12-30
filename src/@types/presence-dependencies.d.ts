@@ -1,13 +1,3 @@
-declare module 'local-devices' {
-  export interface LocalDevice {
-    ip: string;
-    mac?: string;
-    name?: string;
-  }
-
-  export default function find(): Promise<LocalDevice[]>;
-}
-
 declare module 'node-arp' {
   export function getMAC(ip: string, callback: (error: Error | null, mac: string) => void): void;
 

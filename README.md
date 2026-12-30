@@ -108,7 +108,7 @@ npm test            # run the unit tests
 npm run build       # compile src -> dist
 ```
 
-Unit tests use Node's built-in [`node:test`](https://nodejs.org/api/test.html) runner via the [`tsx`](https://tsx.is) loader and live in `test/*.test.ts`. They cover the pure logic modules — config normalization, presence predicates, aggregate derivation, webhook parsing, and persistence. Run `npm run test:coverage` for a coverage report.
+Unit tests use Node's built-in [`node:test`](https://nodejs.org/api/test.html) runner via the [`tsx`](https://tsx.is) loader and live in `test/*.test.ts`. They cover the pure logic modules — config normalization, presence predicates, aggregate derivation, webhook parsing, MAC address lookup, and persistence. Run `npm run test:coverage` for a coverage report.
 
 ```shell
 npm test
@@ -116,8 +116,6 @@ npm run test:coverage
 ```
 
 CI ([`.github/workflows/build.yml`](.github/workflows/build.yml)) runs lint, type-check, build, and tests on Node 22.x, 24.x and 26.x for every push and pull request.
-
-> **Security note:** `npm audit` flags a few advisories in `local-devices`' transitive `ip` / `get-ip-range` chain (used for MAC-address scanning). These are not reachable in normal use (LAN-only scanning on a trusted network) and cannot be resolved without breaking `local-devices` — do **not** run `npm audit fix --force`, which downgrades it. See CLAUDE.md for details.
 
 For local Homebridge testing (exercises the real network probes, HAP wiring, and webhook server that unit tests do not cover):
 
